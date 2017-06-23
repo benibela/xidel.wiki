@@ -1,8 +1,51 @@
-# Frequently asked questions
+# Getting the last node
 
-## Effective deletion of nodes
+Q: How do I get the last node?  `//foo//bar` returns all bars, but I only want the last one, and `//foo//bar[last()]` did not work.
 
-How do I delete the div from
+    <div>
+      <foo>
+        <bar>First </bar>
+        <bar>Second </bar>
+      </foo>
+      <foo>
+        <bar>Third </bar>
+        <bar>Fourth </bar>
+      </foo>
+    </div>
+
+A: `//foo//bar[last()]` would return the last bar of its parent, in the example `Second` and `Fourth`
+
+You need `(//foo//bar)[last()]` to get the last of those.
+
+# Getting nodes with an attribute
+
+Q: I want to extract the title attribute from links whose href contains the string `"contentFile.aspx"`.
+
+This command returns the href, but I do not know how to get the Title contents instead.
+
+ 
+    xidel http://www.coorong.sa.gov.au/page.aspx?u=1813 --xquery '//a/@href[contains(., "contentFile.aspx")]'
+
+
+
+A: You can go back from the @href to the corresponding a:
+
+    xidel http://www.coorong.sa.gov.au/page.aspx?u=1813 --xquery '//a/@href[contains(., "contentFile.aspx")]/../@title'
+
+Or you can put the condition on the a:
+
+
+    xidel http://www.coorong.sa.gov.au/page.aspx?u=1813 --xquery '//a[@href[contains(., "contentFile.aspx")]]/@title'
+
+or
+
+    xidel http://www.coorong.sa.gov.au/page.aspx?u=1813 --xquery '//a[contains(@href, "contentFile.aspx")]/@title'
+
+
+
+# Deletion of nodes
+
+Q: How do I delete the div from
 
     <div>
         <span>I want to keep this</span>
@@ -21,11 +64,11 @@ to get something like
 
 ?
 
-All data is immutable, so you cannot delete something from a document, but you can create a new document without these nodes.
+A: All data is immutable, so you cannot delete something from a document, but you can create a new document without these nodes.
 
 For example using  the transform function
 
-   xidel xx.xml --xml -e 'let $delete := //div[@class="I_want_to_delete_this"] return transform(/, function($e){ if ($delete[$e is .]) then () else $e})' 
+     xidel xx.xml --xml -e 'let $delete := //div[@class="I_want_to_delete_this"] return transform(/, function($e){ if ($delete[$e is .]) then () else $e})' 
 
 or
 
