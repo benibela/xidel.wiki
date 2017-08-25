@@ -41,6 +41,24 @@ or
 
     xidel http://www.coorong.sa.gov.au/page.aspx?u=1813 --xquery '//a[contains(@href, "contentFile.aspx")]/@title'
 
+# Getting nodes containing text
+
+Q: How do you find tags which include a certain text?
+
+A: You can use `contains` or `matches` on these nodes. E.g.
+
+    xidel input.html -e '//*[contains(., "searched text")]'
+
+finds all nodes containing text as well as their ancestors, because a node containing a node containing text contains the text, too. 
+
+To find the nodes without ancestors, you can check only the direct text of the nodes:
+
+    xidel input.html -e '//*[text()[contains(., "searched text")]]'
+
+This is also much faster, however texts that span multiple nodes are not found, e.g. in `<span>foo<b>bar</b></span>` either `foo` or `bar` can be found with `text()`, but not `foobar`.
+
+When `"searched text"` is a regular expression, you can use `matches` in place of `contains`.
+
 
 
 # Deletion of nodes
@@ -73,3 +91,12 @@ For example using  the transform function
 or
 
     xidel xx.xml --xml -e 'let $delete := //div[@class="I_want_to_delete_this"] return transform(/, function($e){ $e[not($delete[$e is .])]})' 
+
+# Using Xidel in a shell pipeline `| xidel`
+
+Q: Is there any way of processing output from another script in xidel, i.e. is there any option to tell xidel to grab the content like this: `grep foobar test.html | xidel ... `
+
+A:  If you give it a dash - as file name it reads the pipe input.
+
+
+     grep foobar test.html | xidel - ...
