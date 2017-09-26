@@ -1,0 +1,140 @@
+
+
+In some situations the XQuery/Xidel syntax can lead to very confusing outputs. They are explained here as warning.
+
+#
+
+A set is always ordered and has no duplicates. 
+
+# Confusing `order by` and `group by`
+
+`order by` is used to sort the output of a FLOWR expression, and `group by` is used to group the output into sequences that have a same key, e.g. find a group of all odd numbers and a group of all even numbers.
+
+ `order by` is followed by a sorting key as *expression* that calculates that key. If you just want to sort the values, the key is the value (variable), e.g.:
+
+    $ xidel --xquery 'for $i in 1 to 10 order by $i return join($i)'
+    1
+    2
+    3
+    4
+    5
+    6
+    7
+    8
+    9
+    10
+
+To reverse the sequence, you can negate the key (or use `order by $i descending`)
+
+    $ xidel --xquery 'for $i in 1 to 10 order by -$i return join($i)'
+    10
+    9
+    8
+    7
+    6
+    5
+    4
+    3
+    2
+    1
+
+Or use any other expression, like just the last bit:
+
+    $ xidel --xquery 'for $i in 1 to 10 order by $i mod 2 return join($i)'
+    2
+    4
+    6
+    8
+    10
+    1
+    3
+    5
+    7
+    9
+    
+(Minor caveat 1: In Xidel sorting is always stable, but the XQuery standard does not require that, so other processors might sort it unstable. `stable order by` is required to be stable everywhere.)
+
+
+`group by` is followed by a key as *variable* in XQuery, not be an expression. So the first nop-example can be changed to `group by`, but the other two cannot.
+
+    $ xidel --xquery 'for $i in 1 to 10 group by $i return join($i)'
+    1
+    2
+    3
+    4
+    5
+    6
+    7
+    8
+    9
+    10
+    
+    $ xidel --xquery 'for $i in 1 to 10 group by -$i return join($i)'
+    Error:
+    err:XPST0003: "$" expected, but "-" found
+    in: for $i in 1 to 10 group by - [<- error occurs before here] $i return join($i)
+    
+    $ xidel --xquery 'for $i in 1 to 10 group by $i mod 2 return join($i)'
+    **** Processing: data:,<empty/> ****
+    Error:
+    err:XPST0003: Expected return 
+    in: for $i in 1 to 10 group by $i mod [<- error occurs before here]  2 return join($i)
+
+(Minor caveat 2: In Xidel `group by` currently also sorts the output according to the key, which is an implementation detail. Many XQuery processors might rather randomly shuffle the output in the first example and future Xidel might as well. )
+
+If you want to group by an expression, you need to declare a new a variable for that expression. One could use `let`, but XQuery allows a shortcut by putting the assignment of the expression to a temporary variable directly after the `group by`:
+
+    $ xidel --xquery 'for $i in 1 to 10 group by $temp := -$i return join($i)'
+    10
+    9
+    8
+    7
+    6
+    5
+    4
+    3
+    2
+    1
+
+    $ xidel --xquery 'for $i in 1 to 10 group by $temp := $i mod 2 return join($i)'
+    2 4 6 8 10
+    1 3 5 7 9
+
+That last example is the first in which the grouping actually does anything. In all other examples `$i` just iterates over a sequence as in any normal for-loop; in that example `$i` is changed to contain a sequence of 5 values, all odd or all even, and the expression after return is only called twice.
+
+
+The big caveat occurs now, when you use a temporary variable with `order by` and get:
+ 
+    $ xidel --xquery 'for $i in 1 to 10 order by $temp := -$i return join($i)'
+    ** Current variable state: **
+    temp := -1
+    temp := -2
+    temp := -3
+    temp := -4
+    temp := -5
+    temp := -6
+    temp := -7
+    temp := -8
+    temp := -9
+    temp := -10
+    
+    $ xidel --xquery 'for $i in 1 to 10 order by $temp := $i mod 2 return join($i)'
+    ** Current variable state: **
+    temp := 1
+    temp := 0
+    temp := 1
+    temp := 0
+    temp := 1
+    temp := 0
+    temp := 1
+    temp := 0
+    temp := 1
+    temp := 0
+
+An output that appear to make any sense. 
+
+However, it is very logical. `$temp := $i mod 2` is actually a Xidel extension that assigns `$i mod 2` to a global variable `$temp`. As global variable, it does not participate in the FLOWR expression nor any sorting, so it is stored in the order the temporary variable is assigned to. Furthermore, if there are any global variables, Xidel only prints the value of the global variables and ignores the output of the XQuery expression.
+
+The solution is to not use temporary variables with `order by`.
+
+
