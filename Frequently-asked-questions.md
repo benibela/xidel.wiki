@@ -100,3 +100,7 @@ A:  If you give it a dash - as file name it reads the pipe input.
 
 
      grep foobar test.html | xidel - ...
+
+# Caveats
+
+Also look here for things to avoid: https://github.com/benibela/xidel/wiki/Caveats
