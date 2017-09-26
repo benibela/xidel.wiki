@@ -2,11 +2,36 @@
 
 In some situations the XQuery/Xidel syntax can lead to very confusing outputs. They are explained here as warning.
 
-#
+# Using / on sequences rather than on sets
 
-A set is always ordered and has no duplicates. 
+When the W3C designed XPath 2 / XQuery there were two conflicting goals: Extend the type system to have many different data types and arbitrary, ordered sequences of values, while still keeping everything compatible to XPath 1 whose type system only supported nodes in sets. 
 
-# Confusing `order by` and `group by`
+Thus they defined `/` on nodes to behave as if it returns a set of nodes. (although it is still a sequence, since XPath 2 does not have a set of nodes data type)
+
+This means `/` will remove duplicates and reorder nodes to document order, which is often unexpected. For example on an input document
+
+    <x>
+     <a>a</a>
+     <b>b</b>
+    </x>
+
+
+A query `(x/a,x/a)` will return `a` twice, while `x/(a,a)` or `(x,x)/a` or  `(x,x)/(a,a)` will only return `a` once.
+
+`(x,x)/(b,a,a)` or `(x,x)/(b,a,a,a)` will only return two elements: one `a` followed by one `b`.
+
+It implies that appending `/.` to a query can be used as duplicate removal operator as it has the set semantics of `/`, while `.` maps everything to itself.
+
+On the other hand `(x,x)/(1,1)` will return `1, 1, 1, 1`, every `x` is mapped to two `1`, because there was no need to stay compatible to XPath 1 on non-node output, since XPath 1 had no type for a collection of non-nodes.
+
+Furthermore `x/(a,1)` is a type error. `a` still needs to behave as if it returns a set without duplicates, but `1` wants a sequence, so they cannot be mixed.
+
+The most surprising caveat might be the construction of new nodes. `x/(a,b,a,b)/<foo>{.}</foo>` will wrap the elements in foo-elements. This will return either `<foo><a>a</a></foo>, <foo><b>b</b></foo>` or `<foo><b>b</b></foo>, <foo><a>a</a></foo>`. Since the `<foo>` elements have no common ancestors, they are in different documents. Different documents have no defined order, so the output is randomly shuffled.
+
+
+Solution: Always use the XPath 3 mapping operator `!`, unless you actually want a reordering of the output. `!` returns all nodes in the order they occurred in the query. I.e. `x/(b,a,a)` will return one `b` followed by two `a`.
+
+# Confuse the syntax of `order by` and `group by`
 
 `order by` is used to sort the output of a FLOWR expression, and `group by` is used to group the output into sequences that have a same key, e.g. find a group of all odd numbers and a group of all even numbers.
 
@@ -55,7 +80,7 @@ Or use any other expression, like just the last bit:
 (Minor caveat 1: In Xidel sorting is always stable, but the XQuery standard does not require that, so other processors might sort it unstable. `stable order by` is required to be stable everywhere.)
 
 
-`group by` is followed by a key as *variable* in XQuery, not be an expression. So the first nop-example can be changed to `group by`, but the other two cannot.
+`group by` is followed by a key as *variable* in XQuery, not by an expression. So the first nop-example can be changed to `group by`, but the other two cannot.
 
     $ xidel --xquery 'for $i in 1 to 10 group by $i return join($i)'
     1
