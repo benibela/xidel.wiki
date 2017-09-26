@@ -8,7 +8,7 @@ When the W3C designed XPath 2 / XQuery there were two conflicting goals: Extend 
 
 Thus they defined `/` on nodes to behave as if it returns a set of nodes. (although it is still a sequence, since XPath 2 does not have a set of nodes data type)
 
-This means `/` will remove duplicates and reorder nodes to document order, which is often unexpected. For example on an input document
+This means `/` will *remove duplicates and reorder nodes* to document order, which is often unexpected. For example on an input document
 
     <x>
      <a>a</a>
