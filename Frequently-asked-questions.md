@@ -59,7 +59,15 @@ This is also much faster, however texts that span multiple nodes are not found, 
 
 When `"searched text"` is a regular expression, you can use `matches` in place of `contains`.
 
+# Replacing empty/null nodes
 
+Q: How to return a default value, if the input is empty?
+
+A: For inputs that have at most one value use:
+
+    (input, "default value")[1]
+
+`[1]` returns the first value of a sequence, so it will return `input` if input exists. If input is empty, the sequence becomes `("default value")[1]`, so it will return `"default value"`.
 
 # Deletion of nodes
 
