@@ -163,3 +163,14 @@ However, it is very logical. `$temp := $i mod 2` is actually a Xidel extension t
 The solution is to not use temporary variables with `order by`.
 
 
+# Dynamic indices, e.g. getting a random element of a sequence
+
+Xidel has an extensive function `random($x)`, that returns a random integer between 0 and $x - 1, so `$sequence[random(count($sequence)) + 1]` seems to be a good way to choose a random element of `$sequence`. However, _this does not work_. Rather than returning one random element, it returns a random subsequence, you can get an empty sequence or even the complete sequence.
+
+The reason is than in XPath `[]` is not an get-array-element operator, but a filter sequence operator that is applied to every element in the sequence. This is clear, if the expression returns a boolean; for example `$sequence[. < 100]` returns every element less than 100; but it is also true for an integer and `$sequence[something-returning-integer]` is equivalent to `$sequence[position() = something-returning-integer]`. So the random example is `$sequence[position() = random(count($sequence)) + 1]`, and since random() is not deterministic, it picks any random subsequence.
+
+The correct way to pick a random element is to use a variable
+
+     let $i := random(count($sequence)) + 1 return $sequence[$i]
+
+(it is a semantic equivalence. Xidel is smart enough to check if the expression is constant like a variable, and only evaluate it once. However, non-deterministic functions are not constant)
