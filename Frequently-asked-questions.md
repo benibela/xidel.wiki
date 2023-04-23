@@ -92,13 +92,9 @@ to get something like
 
 A: All data is immutable, so you cannot delete something from a document, but you can create a new document without these nodes.
 
-For example using  the transform function
+For example using  the `x:replace-nodes` function:
 
-     xidel xx.xml --xml -e 'let $delete := //div[@class="I_want_to_delete_this"] return transform(/, function($e){ if ($delete[$e is .]) then () else $e})' 
-
-or
-
-    xidel xx.xml --xml -e 'let $delete := //div[@class="I_want_to_delete_this"] return transform(/, function($e){ $e[not($delete[$e is .])]})' 
+    xidel --xml -e 'x:replace-nodes(//div[@class="I_want_to_delete_this"],())' xx.xml 
 
 # Using Xidel in a shell pipeline `| xidel`
 
