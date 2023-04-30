@@ -96,6 +96,45 @@ For example using  the `x:replace-nodes` function:
 
     xidel --xml -e 'x:replace-nodes(//div[@class="I_want_to_delete_this"],())' xx.xml 
 
+Or `x:transform-nodes` function:
+
+```
+xidel -s input.xml -e '
+  x:transform-nodes(
+    /,
+    function($x){
+      if (name($x)="div" and $x[@class="I_want_to_delete_this"])
+      then ()
+      else $x
+    }
+  )
+' --output-node-format=xml --output-node-indent
+```
+
+or
+
+```
+xidel -s input.xml -e '
+  let $delete:=//div[@class="I_want_to_delete_this"] return
+  x:transform-nodes(
+    /,
+    function($x){if ($delete[$x is .]) then () else $x}
+  )
+' --output-node-format=xml --output-node-indent
+```
+
+or
+
+```
+xidel -s input.xml -e '
+  let $delete:=//div[@class="I_want_to_delete_this"] return
+  x:transform-nodes(
+    /,
+    function($x){$x[not($delete[$x is .])]}
+  )
+' --output-node-format=xml --output-node-indent
+```
+
 # Using Xidel in a shell pipeline `| xidel`
 
 Q: Is there any way of processing output from another script in xidel, i.e. is there any option to tell xidel to grab the content like this: `grep foobar test.html | xidel ... `
